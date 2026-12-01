@@ -5,6 +5,3 @@ edition = "2024"
 
 [dependencies]
 itertools = "0.15.0"
-
-[[bin]]
-name = "day_1"
