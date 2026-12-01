@@ -4,6 +4,7 @@ use aoc2026::aoc_solution;
 use itertools::Itertools;
 
 const DAY: u32 = 1;
+const PART: u32 = 1;
 
 aoc_solution! {
     fn solution(input: &str) -> u64 {

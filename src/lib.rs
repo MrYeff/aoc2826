@@ -2,7 +2,7 @@ use std::path::PathBuf;
 
 /// Defines a solution, its executable entry point, and an example test.
 ///
-/// Declare `const DAY: u32` in the calling module before invoking this macro.
+/// Declare `const DAY: u32` and `const PART: u32` in the calling module.
 #[macro_export]
 macro_rules! aoc_solution {
     (
@@ -10,11 +10,11 @@ macro_rules! aoc_solution {
     ) => {
         fn $solution($input: &str) -> $output $body
 
-        const HARNESS: $crate::Harness<$output> = $crate::Harness::new(DAY, $solution);
+        const HARNESS: $crate::Harness<$output> = $crate::Harness::new(DAY, PART, $solution);
 
         fn main() {
             let result = HARNESS.run();
-            println!("Day {}: {}", DAY, result);
+            println!("Day {}, part {}: {}", DAY, PART, result);
         }
 
         #[cfg(test)]
@@ -31,12 +31,13 @@ macro_rules! aoc_solution {
 
 pub struct Harness<T: ToString> {
     day: u32,
+    part: u32,
     fun: fn(&str) -> T,
 }
 
 impl<T: ToString> Harness<T> {
-    pub const fn new(day: u32, fun: fn(&str) -> T) -> Self {
-        Self { day, fun }
+    pub const fn new(day: u32, part: u32, fun: fn(&str) -> T) -> Self {
+        Self { day, part, fun }
     }
 
     pub fn get_example_input(&self) -> String {
@@ -50,7 +51,9 @@ impl<T: ToString> Harness<T> {
     }
 
     pub fn get_example_solution(&self) -> String {
-        let file_path = self.day_path().join("ex_solution.txt");
+        let file_path = self
+            .day_path()
+            .join(format!("ex_solution_{}.txt", self.part));
         std::fs::read_to_string(file_path).expect("Failed to read example solution file")
     }
 
@@ -60,8 +63,8 @@ impl<T: ToString> Harness<T> {
         let actual_solution = (self.fun)(&input).to_string();
         assert_eq!(
             actual_solution, expected_solution,
-            "Example solution does not match for day {}",
-            self.day
+            "Example solution does not match for day {}, part {}",
+            self.day, self.part
         );
     }
 
