@@ -4,7 +4,7 @@ use aoc2026::aoc_solution;
 use itertools::Itertools;
 
 const DAY: u32 = 1;
-const PART: u32 = 1;
+const PART: u32 = 2;
 
 aoc_solution! {
     fn solution(input: &str) -> u64 {
@@ -13,6 +13,6 @@ aoc_solution! {
             *counts.entry(x).or_default() += 1;
         });
 
-        counts.into_iter().sorted_by_key(|(_,v)|u32::MAX - v).map(|(k,_)|k).take(3).product()
+        counts.into_iter().sorted_by_key(|(_,v)|*v).map(|(k,_)|k).take(3).product()
     }
 }
