@@ -1,18 +1,22 @@
-use std::collections::HashMap;
-
-use aoc2026::aoc_solution;
-use itertools::Itertools;
+use aoc2026::*;
+use itertools::Itertools as _;
 
 const DAY: u32 = 1;
-const PART: u32 = 2;
+const PART: u32 = 1;
 
-aoc_solution! {
-    fn solution(input: &str) -> u64 {
-        let mut counts = HashMap::<u64,u32>::new();
-        input.lines().map(|x|x.parse().unwrap()).for_each( |x| {
-            *counts.entry(x).or_default() += 1;
-        });
+#[implicit_fn::implicit_fn]
+fn solution(input: &str) -> u32 {
+    let counts = input
+        .lines()
+        .map(parse::<u32>)
+        .counts();
 
-        counts.into_iter().sorted_by_key(|(_,v)|*v).map(|(k,_)|k).take(3).product()
-    }
+    counts
+        .into_iter()
+        .sorted_by_key(usize::MAX - _.1)
+        .map(_.0)
+        .take(3)
+        .product()
 }
+
+aoc_solution!(solution, u32);

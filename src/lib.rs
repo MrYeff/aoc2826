@@ -1,15 +1,12 @@
-use std::path::PathBuf;
+use std::{path::PathBuf, str::FromStr};
 
-/// Defines a solution, its executable entry point, and an example test.
+/// Defines an executable entry point and example test for a solution function.
 ///
 /// Declare `const DAY: u32` and `const PART: u32` in the calling module.
+/// Invoke as `aoc_solution!(solution, u64)` with the function and its return type.
 #[macro_export]
 macro_rules! aoc_solution {
-    (
-        fn $solution:ident($input:ident: &str) -> $output:ty $body:block
-    ) => {
-        fn $solution($input: &str) -> $output $body
-
+    ($solution:path, $output:ty $(,)?) => {
         const HARNESS: $crate::Harness<$output> = $crate::Harness::new(DAY, PART, $solution);
 
         fn main() {
@@ -41,12 +38,16 @@ impl<T: ToString> Harness<T> {
     }
 
     pub fn get_example_input(&self) -> String {
-        let file_path = self.day_path().join("ex_input.txt");
+        let file_path = self
+            .day_path()
+            .join("ex_input.txt");
         std::fs::read_to_string(file_path).expect("Failed to read example input file")
     }
 
     pub fn get_actual_input(&self) -> String {
-        let file_path = self.day_path().join("input.txt");
+        let file_path = self
+            .day_path()
+            .join("input.txt");
         std::fs::read_to_string(file_path).expect("Failed to read actual input file")
     }
 
@@ -76,4 +77,8 @@ impl<T: ToString> Harness<T> {
     fn day_path(&self) -> PathBuf {
         std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("inputs/day{}", self.day))
     }
+}
+
+pub fn parse<T: FromStr>(x: &str) -> T {
+    T::from_str(x).ok().unwrap()
 }
