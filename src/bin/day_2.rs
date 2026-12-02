@@ -3,9 +3,6 @@ use std::iter;
 use aoc2026::*;
 use itertools::Itertools as _;
 
-const DAY: u32 = 2;
-const PART: u32 = 2;
-
 const ORDER: &str = "oygbvr";
 
 fn solution_vec(input: &str) -> String {
@@ -46,4 +43,4 @@ fn robot(input: impl Iterator<Item = char>) -> usize {
     .count()
 }
 
-aoc_solution!(solution_vec, String);
+aoc_solution!(DAY: 2, PART: 2, solution_vec, String);

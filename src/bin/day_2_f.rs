@@ -1,8 +1,5 @@
 use aoc2026::*;
 
-const DAY: u32 = 2;
-const PART: u32 = 2;
-
 fn solution(input: &str) -> usize {
     if input.len() == 0 {
         return 0;
@@ -26,4 +23,4 @@ const fn color_bit(x: u8) -> u8 {
     1u8 << index
 }
 
-aoc_solution!(solution, usize);
+aoc_solution!(DAY: 2, PART: 2, solution, usize);

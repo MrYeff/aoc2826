@@ -1,9 +1,6 @@
 use aoc2026::*;
 use derive_more::From;
 
-const DAY: u32 = 1;
-const PART: u32 = 1;
-
 #[implicit_fn::implicit_fn]
 fn solution(input: &str) -> usize {
     let mut slots = [0; 1000];
@@ -47,4 +44,4 @@ struct Entry {
     count: u32,
 }
 
-aoc_solution!(solution, usize);
+aoc_solution!(DAY: 1, PART: 1, solution, usize);

@@ -1,9 +1,6 @@
 use aoc2026::*;
 use itertools::Itertools as _;
 
-const DAY: u32 = 1;
-const PART: u32 = 2;
-
 #[implicit_fn::implicit_fn]
 fn solution(input: &str) -> u32 {
     let counts = input
@@ -19,4 +16,4 @@ fn solution(input: &str) -> u32 {
         .product()
 }
 
-aoc_solution!(solution, u32);
+aoc_solution!(DAY: 1, PART: 2, solution, u32);

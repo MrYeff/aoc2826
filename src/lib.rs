@@ -4,16 +4,15 @@ use itertools::izip;
 
 /// Defines an executable entry point and example test for a solution function.
 ///
-/// Declare `const DAY: u32` and `const PART: u32` in the calling module.
-/// Invoke as `aoc_solution!(solution, u64)` with the function and its return type.
+/// Invoke as `aoc_solution!(DAY: 2, PART: 2, solution, usize)`.
 #[macro_export]
 macro_rules! aoc_solution {
-    ($solution:path, $output:ty $(,)?) => {
-        const HARNESS: $crate::Harness<$output> = $crate::Harness::new(DAY, PART, $solution);
+    (DAY: $day:expr, PART: $part:expr, $solution:path, $output:ty $(,)?) => {
+        const HARNESS: $crate::Harness<$output> = $crate::Harness::new($day, $part, $solution);
 
         fn main() {
             let result = HARNESS.run();
-            println!("Day {}, part {}: {}", DAY, PART, result);
+            println!("Day {}, part {}: {}", $day, $part, result);
         }
 
         #[cfg(test)]
