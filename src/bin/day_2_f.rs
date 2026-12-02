@@ -17,7 +17,7 @@ fn solution(input: &str) -> usize {
     input.len() * 6 - (last - first) as usize
 }
 
-const fn color_bit(x: u8) -> u8 {
+fn color_bit(x: u8) -> u8 {
     let hash = (x >> 2) & 7;
     let index = (0x65013u32 >> (hash * 3)) & 7;
     1u8 << index
