@@ -1,6 +1,5 @@
-#![feature(const_trait_impl)]
-
 use aoc2026::*;
+use implicit_fn::implicit_fn;
 use itertools::Itertools as _;
 
 const DAY: u32 = 2;
@@ -13,7 +12,7 @@ fn solution_vec(input: &str) -> String {
         .join("\n")
 }
 
-#[implicit_fn::implicit_fn]
+#[implicit_fn]
 fn solution(input: &str) -> usize {
     if input.len() == 0 {
         return 0;
