@@ -18,9 +18,8 @@ fn solution(input: &str) -> usize {
 }
 
 fn color_bit(x: u8) -> u8 {
-    let hash = (x >> 2) & 7;
-    let index = (0x65013u32 >> (hash * 3)) & 7;
-    1u8 << index
+    const BITS: [u8; 8] = [8, 4, 0, 1, 32, 16, 2, 0];
+    BITS[((x >> 2) & 7) as usize]
 }
 
 aoc_solution!(DAY: 2, PART: 2, solution, usize);
