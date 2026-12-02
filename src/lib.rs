@@ -1,5 +1,7 @@
 use std::{path::PathBuf, str::FromStr};
 
+use itertools::izip;
+
 /// Defines an executable entry point and example test for a solution function.
 ///
 /// Declare `const DAY: u32` and `const PART: u32` in the calling module.
@@ -20,7 +22,7 @@ macro_rules! aoc_solution {
 
             #[test]
             fn test_example() {
-                HARNESS.check_example();
+                HARNESS.check_examples();
             }
         }
     };
@@ -37,7 +39,7 @@ impl<T: ToString> Harness<T> {
         Self { day, part, fun }
     }
 
-    pub fn get_example_input(&self) -> String {
+    pub fn get_example_inputs(&self) -> String {
         let file_path = self
             .day_path()
             .join(format!("ex_input_{}.txt", self.part));
@@ -49,6 +51,7 @@ impl<T: ToString> Harness<T> {
         let file_path = self
             .day_path()
             .join("ex_input.txt");
+
         std::fs::read_to_string(file_path).expect("Failed to read example input file")
     }
 
@@ -59,22 +62,33 @@ impl<T: ToString> Harness<T> {
         std::fs::read_to_string(file_path).expect("Failed to read actual input file")
     }
 
-    pub fn get_example_solution(&self) -> String {
+    pub fn get_example_solutions(&self) -> String {
         let file_path = self
             .day_path()
             .join(format!("ex_solution_{}.txt", self.part));
         std::fs::read_to_string(file_path).expect("Failed to read example solution file")
     }
 
-    pub fn check_example(&self) {
-        let input = self.get_example_input();
-        let expected_solution = self.get_example_solution();
-        let actual_solution = (self.fun)(&input).to_string();
-        assert_eq!(
-            actual_solution, expected_solution,
-            "Example solution does not match for day {}, part {}",
-            self.day, self.part
-        );
+    pub fn check_examples(&self) {
+        let inputs = self.get_example_inputs();
+        let expected_solutions = self.get_example_solutions();
+
+        let examples = if expected_solutions.contains('\n') {
+            izip!(inputs.lines(), expected_solutions.lines()).collect()
+        } else {
+            vec![(inputs.as_str(), expected_solutions.as_str())]
+        };
+
+        examples
+            .into_iter()
+            .for_each(|(input, expectedd_solution)| {
+                let actual_solution = (self.fun)(&input).to_string();
+                assert_eq!(
+                    actual_solution, expectedd_solution,
+                    "Example solution does not match for day {}, part {}",
+                    self.day, self.part
+                )
+            });
     }
 
     pub fn run(&self) -> T {

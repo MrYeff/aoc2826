@@ -1,18 +1,8 @@
 use aoc2026::*;
-use implicit_fn::implicit_fn;
-use itertools::Itertools as _;
 
 const DAY: u32 = 2;
 const PART: u32 = 2;
 
-fn solution_vec(input: &str) -> String {
-    input
-        .lines()
-        .map(solution)
-        .join("\n")
-}
-
-#[implicit_fn]
 fn solution(input: &str) -> usize {
     if input.len() == 0 {
         return 0;
@@ -25,7 +15,7 @@ fn solution(input: &str) -> usize {
         .unwrap();
 
     let first = exists.trailing_zeros();
-    let last = exists.leading_zeros();
+    let last = 7 - exists.leading_zeros();
 
     input.len() * 6 - (last - first) as usize
 }
@@ -36,4 +26,4 @@ const fn color_bit(x: u8) -> u8 {
     1u8 << index
 }
 
-aoc_solution!(solution_vec, String);
+aoc_solution!(solution, usize);
