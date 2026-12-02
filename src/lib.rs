@@ -40,6 +40,14 @@ impl<T: ToString> Harness<T> {
     pub fn get_example_input(&self) -> String {
         let file_path = self
             .day_path()
+            .join(format!("ex_input_{}.txt", self.part));
+
+        if let Ok(ex) = std::fs::read_to_string(file_path) {
+            return ex;
+        }
+
+        let file_path = self
+            .day_path()
             .join("ex_input.txt");
         std::fs::read_to_string(file_path).expect("Failed to read example input file")
     }
