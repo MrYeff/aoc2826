@@ -14,38 +14,28 @@ fn solution_vec(input: &str) -> String {
         .join("\n")
 }
 
-const ORDER: &[u8; 6] = b"oygbvr";
-const ORDER_IDX: [usize; 6] = ORDER.map(perfect_hash);
-
 #[implicit_fn::implicit_fn]
 fn solution(input: &str) -> usize {
     if input.len() == 0 {
         return 0;
     }
 
-    let mut exists = [false; 6];
-    input.bytes().for_each(|x| {
-        let idx = perfect_hash(x);
-        exists[idx] = true;
-    });
-
-    let first = ORDER_IDX
-        .into_iter()
-        .position(exists[_])
+    let exists = input
+        .bytes()
+        .map(color_bit)
+        .reduce(|acc, x| acc | x)
         .unwrap();
 
-    let last = ORDER_IDX
-        .into_iter()
-        .rposition(exists[_])
-        .unwrap();
+    let first = exists.trailing_zeros();
+    let last = exists.leading_zeros();
 
-    input.len() * 6 - (last - first)
+    input.len() * 6 - (last - first) as usize
 }
 
-const fn perfect_hash(x: u8) -> usize {
-    ((x.wrapping_mul(7)
-        .wrapping_add(82))
-        >> 5) as usize
+const fn color_bit(x: u8) -> u8 {
+    let hash = (x >> 2) & 7;
+    let index = (0x65013u32 >> (hash * 3)) & 7;
+    1u8 << index
 }
 
 aoc_solution!(solution_vec, String);

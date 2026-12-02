@@ -23,7 +23,7 @@ cost missing: 6
 
 ## Speedup 3: counting is not needed
 
-> math reduced by 🎲
+> math reduced by 🎲 (it jumped me)
 
 n: programm len
 k: tape len
@@ -39,3 +39,22 @@ combined:     6(n − k) + 6(k − 1) − sum_of_gaps + 6
 
 sum_of_gaps = last − first
 total = 6n − (last − first)
+
+## Speedup 4: bits
+
+> hash function by 🎲
+
+use bits instead of indexes, exists operation becomes a reduce
+
+## Speeddup 5: bits - in order
+
+> idea by 🎲 (it jumped me)
+
+• o → 000001
+• y → 000010
+• g → 000100
+• b → 001000
+• v → 010000
+• r → 100000
+
+instead of checking iteratively over an array use leading / trailing zeroes. 
