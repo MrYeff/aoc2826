@@ -1,5 +1,4 @@
 #![feature(const_trait_impl)]
-#![feature(const_array)]
 
 use aoc2026::*;
 use itertools::Itertools as _;

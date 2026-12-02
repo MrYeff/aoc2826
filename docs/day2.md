@@ -46,7 +46,7 @@ total = 6n − (last − first)
 
 use bits instead of indexes, exists operation becomes a reduce
 
-## Speeddup 5: bits - in order
+## Speedup 5: bits - in order
 
 > idea by 🎲 (it jumped me)
 
@@ -58,3 +58,16 @@ use bits instead of indexes, exists operation becomes a reduce
 • r → 100000
 
 instead of checking iteratively over an array use leading / trailing zeroes. 
+
+## Speedup X (not implemented)
+
+- early stoping (after batch; not each iteration)
+  - check if all bits are here
+  - just check if endpoints are here
+- paralelisation
+  - combine to chunks and work on them in paralel u8 > u128
+  - simd
+  - threads
+- data querks
+  - random batch starts
+  - even space batch starts
