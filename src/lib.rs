@@ -1,6 +1,6 @@
 use std::{path::PathBuf, str::FromStr};
 
-use itertools::izip;
+use itertools::{Itertools, izip};
 
 /// Defines an executable entry point and example test for a solution function.
 ///
@@ -70,12 +70,21 @@ impl<T: ToString> Harness<T> {
 
     pub fn check_examples(&self) {
         let inputs = self.get_example_inputs();
-        let expected_solutions = self.get_example_solutions();
+        let solutions = self.get_example_solutions();
 
-        let examples = if expected_solutions.contains('\n') {
-            izip!(inputs.lines(), expected_solutions.lines()).collect()
+        let examples = if solutions.contains('\n') {
+            let chunks = inputs
+                .lines()
+                .chunk_by(|x| x.is_empty());
+
+            let inputs = chunks
+                .into_iter()
+                .filter(|(is_empty, _)| !is_empty)
+                .map(|(_, mut group)| group.join("\n"));
+
+            izip!(inputs, solutions.lines(),).collect()
         } else {
-            vec![(inputs.as_str(), expected_solutions.as_str())]
+            vec![(inputs, solutions.as_str())]
         };
 
         examples
