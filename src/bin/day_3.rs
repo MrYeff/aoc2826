@@ -1,4 +1,5 @@
 use aoc2026::*;
+use derive_more::Constructor;
 
 #[implicit_fn::implicit_fn]
 fn solution(input: &str) -> usize {
@@ -18,13 +19,21 @@ fn solution(input: &str) -> usize {
 
     let h = grid.len() / w;
 
-    let count = |i: usize| {
+    let count_squares = |i: usize| {
         let (x, y) = idx_rev(i);
-        let k = (w - x).min(h - y);
-        let side_len = 1..k;
 
-        side_len
-            .filter(|l| grid[idx(x, y + l)] && grid[idx(x + l, y)] && grid[idx(x + l, y + l)])
+        // generate solutions
+        let generator = || {
+            let k = (w - x).min(h - y);
+            1..k
+        };
+
+        // check solutions
+        let checker =
+            |s: usize| grid[idx(x, y + s)] && grid[idx(x + s, y)] && grid[idx(x + s, y + s)];
+
+        generator()
+            .filter(|s| checker(*s))
             .count()
     };
 
@@ -34,7 +43,7 @@ fn solution(input: &str) -> usize {
         .filter(*_.1)
         .map(_.0);
 
-    trees.map(count).sum()
+    trees.map(count_squares).sum()
 }
 
 aoc_solution!(DAY: 3, PART: 1, solution, usize);
