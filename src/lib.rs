@@ -112,3 +112,13 @@ impl<T: ToString> Harness<T> {
 pub fn parse<T: FromStr>(x: &str) -> T {
     T::from_str(x).ok().unwrap()
 }
+
+pub trait BoxIterExtension<T> {
+    fn boxed(self) -> Box<dyn Iterator<Item = T>>;
+}
+
+impl<T, I: Iterator<Item = T> + 'static> BoxIterExtension<T> for I {
+    fn boxed(self) -> Box<dyn Iterator<Item = T>> {
+        Box::new(self)
+    }
+}
