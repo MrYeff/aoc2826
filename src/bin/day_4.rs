@@ -1,7 +1,7 @@
+use std::ops::Not;
+
 use aoc2026::*;
 use itertools::izip;
-
-const COLORS: &str = "roygbv";
 
 fn solution(input: &str) -> usize {
     input
@@ -11,32 +11,49 @@ fn solution(input: &str) -> usize {
 }
 
 fn instr_len(code: &str) -> usize {
-    all_solutions()
-        .find(|s| check_solution(code, s))
+    (1..)
+        .find(|l| try_solution(code, *l))
         .unwrap()
-        .len()
 }
 
-fn all_solutions() -> impl Iterator<Item = String> {
-    (1..).flat_map(generate_solutions)
+fn try_solution(code: &str, l: usize) -> bool {
+    slice(code, l)
+        .try_fold(vec![None; l], |mut acc, slice| {
+            izip!(acc.iter_mut(), slice.chars())
+                .all(|(acc, c)| set_or_reject(acc, c))
+                .then_some(acc)
+        })
+        .is_some()
 }
 
-fn generate_solutions(l: usize) -> impl Iterator<Item = String> {
-    match l {
-        0 => panic!("Invalid length"),
-        1 => COLORS
-            .chars()
-            .map(|c| c.to_string())
-            .boxed(),
-        _ => COLORS
-            .chars()
-            .flat_map(move |c1| generate_solutions(l - 1).map(move |tail| format!("{c1}{tail}")))
-            .boxed(),
+fn set_or_reject(acc: &mut Option<char>, c: char) -> bool {
+    if c == '?' {
+        return true;
+    }
+    match acc {
+        Some(x) => *x == c,
+        None => {
+            *acc = Some(c);
+            true
+        }
     }
 }
 
-fn check_solution(code: &str, pat: &str) -> bool {
-    izip!(pat.chars().cycle(), code.chars()).all(|(c, p)| c == '?' || c == p)
+fn slice(mut x: &str, l: usize) -> impl Iterator<Item = &str> {
+    std::iter::from_fn(move || {
+        x.is_empty().not().then_some(
+            x.split_at_checked(l)
+                .map(|(fi, la)| {
+                    x = la;
+                    fi
+                })
+                .unwrap_or_else(|| {
+                    let tail = x;
+                    x = "";
+                    tail
+                }),
+        )
+    })
 }
 
-aoc_solution!(DAY: 3, PART: 1, solution, usize);
+aoc_solution!(DAY: 4, PART: 1, solution, usize);
