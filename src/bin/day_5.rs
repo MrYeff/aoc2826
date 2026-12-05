@@ -1,7 +1,6 @@
-use std::collections::HashSet;
+use std::collections::{HashSet, VecDeque};
 
 use aoc2026::*;
-use itertools::Itertools;
 use parse_display::{Display, FromStr};
 
 fn solution(input: &str) -> u32 {
@@ -10,19 +9,23 @@ fn solution(input: &str) -> u32 {
         .map(|x| x.parse().unwrap())
         .collect();
 
-    let mut mem = HashSet::<u32>::new();
-    mem.insert(0);
+    let mut visited = HashSet::<u32>::new();
+    let mut expand = VecDeque::<u32>::new();
+    expand.push_back(0);
 
-    for _ in 0..3 {
-        mem.extend(
-            ops.iter()
-                .cartesian_product(mem.iter())
-                .map(|(op, x)| op.apply(*x))
-                .collect_vec(),
-        );
+    while let Some(x) = expand.pop_front() {
+        let buff: Vec<u32> = ops
+            .iter()
+            .map(|op| op.apply(x))
+            .filter(|x| *x < 10_000)
+            .filter(|x| !visited.contains(x))
+            .collect();
+
+        visited.extend(&buff);
+        expand.extend(buff);
     }
 
-    mem.into_iter().sum()
+    visited.iter().sum()
 }
 
 #[derive(Display, FromStr, Clone, Copy)]
@@ -93,4 +96,4 @@ fn convert_base(mut x: u32, from_base: u32, to_base: u32) -> u32 {
     y
 }
 
-aoc_solution!(DAY: 5, PART: 1, solution, u32);
+aoc_solution!(DAY: 5, PART: 2, solution, u32);
