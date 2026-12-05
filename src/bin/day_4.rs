@@ -1,13 +1,12 @@
 use std::ops::Not;
 
 use aoc2026::*;
-use itertools::izip;
+use itertools::{Itertools, izip};
 
 fn solution(input: &str) -> usize {
-    input
-        .lines()
-        .map(instr_len)
-        .sum()
+    let input = input.lines().join("");
+
+    instr_len(&input)
 }
 
 fn instr_len(code: &str) -> usize {
@@ -56,4 +55,4 @@ fn slice(mut x: &str, l: usize) -> impl Iterator<Item = &str> {
     })
 }
 
-aoc_solution!(DAY: 4, PART: 1, solution, usize);
+aoc_solution!(DAY: 4, PART: 2, solution, usize);
