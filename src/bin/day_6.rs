@@ -10,6 +10,7 @@ fn solution(input: &str) -> usize {
 
     input
         .lines()
+        .take_while(|l| !l.is_empty())
         .for_each(|line| {
             let (from, to) = line.split_once("-").unwrap();
             to.split(',')
