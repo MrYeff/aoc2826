@@ -8,6 +8,8 @@ arrayvec = "0.7.9"
 derive_more = { version = "2.1.1", features = ["full"] }
 implicit-fn = "0.1.0"
 itertools = "0.15.0"
+num-rational = "0.4.2"
 parse-display = "0.11.0"
+rational = "1.10.0"
 smallvec = "1.16.6"
 test-case = "3.4.1"
