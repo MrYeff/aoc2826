@@ -13,14 +13,15 @@ type Graph = HashMap<Key, RecipeSet>;
 
 const GOAL: &str = "X";
 
+#[implicit_fn::implicit_fn]
 fn solution(input: &str) -> Pos {
     let mut graph: Graph = input
         .lines()
-        .map(|l| {
-            l.parse::<Instruction>()
-                .unwrap()
-        })
-        .flat_map(|ins| ins.into_recipes())
+        .map(
+            _.parse::<Instruction>()
+                .unwrap(),
+        )
+        .flat_map(_.into_recipes())
         .into_group_map()
         .into_iter()
         .map(|(k, v)| (k, v.into_iter().collect()))
@@ -28,12 +29,12 @@ fn solution(input: &str) -> Pos {
 
     while let Some((k, _)) = graph
         .iter()
-        .filter(|(k, _)| k.as_str() != GOAL)
-        .min_by_key(|(_, rs)| {
-            rs.iter()
-                .map(|r| r.weights.len())
-                .min()
-        })
+        .filter(_.0.as_str() != GOAL)
+        .min_by_key(
+            _.1.iter()
+                .map(_.weights.len())
+                .min(),
+        )
     {
         let k = *k;
         let rs = graph.remove(&k).unwrap();
@@ -43,13 +44,13 @@ fn solution(input: &str) -> Pos {
             .for_each(|(by, rs_other)| {
                 if !rs_other
                     .iter()
-                    .any(|r| r.weights.contains_key(&k))
+                    .any(_.weights.contains_key(&k))
                 {
                     return;
                 }
 
                 *rs_other = iproduct!(rs_other.iter().cloned(), rs.iter())
-                    .map(|(r_other, r)| r_other.also(|x| x.inset(by, &k, r)))
+                    .map(|(r_other, r)| r_other.also(_.inset(by, &k, r)))
                     .collect();
             });
 
@@ -67,23 +68,25 @@ fn solution(input: &str) -> Pos {
 struct RecipeSet(Vec<Recipe>);
 
 impl RecipeSet {
+    #[implicit_fn::implicit_fn]
     fn insert(&mut self, new: Recipe) {
         if self
             .iter()
-            .any(|old| old.is_subset_of(&new))
+            .any(_.is_subset_of(&new))
         {
             return;
         }
 
-        self.retain(|old| !new.is_subset_of(old));
+        self.retain(!new.is_subset_of(_));
         self.push(new);
     }
 }
 
 impl FromIterator<Recipe> for RecipeSet {
+    #[implicit_fn::implicit_fn]
     fn from_iter<T: IntoIterator<Item = Recipe>>(iter: T) -> Self {
         iter.into_iter()
-            .fold(Self(Vec::new()), |acc, x| acc.also(|acc| acc.insert(x)))
+            .fold(Self(Vec::new()), |acc, x| acc.also(_.insert(x)))
     }
 }
 
@@ -94,6 +97,7 @@ struct Recipe {
 }
 
 impl Recipe {
+    #[implicit_fn::implicit_fn]
     fn inset(&mut self, owner: &str, key: &str, rec: &Self) {
         let Some(w) = self.weights.remove(key) else {
             return;
@@ -118,8 +122,9 @@ impl Recipe {
         };
 
         let f = Ratio::ONE - w;
+
+        // Keep the constraint when the left-hand variable cancels out.
         if f == Ratio::ZERO {
-            // Keep the constraint when the left-hand variable cancels out.
             self.weights
                 .insert(into_key(owner), w);
             return;
@@ -128,16 +133,17 @@ impl Recipe {
         self.bias = self.bias / f;
         self.weights
             .iter_mut()
-            .for_each(|(_, x)| *x /= f);
+            .for_each(*_.1 /= f);
     }
 
     fn keys(&self) -> impl Iterator<Item = &Key> {
         self.weights.keys()
     }
 
+    #[implicit_fn::implicit_fn]
     fn is_subset_of(&self, other: &Self) -> bool {
         self.keys()
-            .all(|k| other.weights.contains_key(k))
+            .all(other.weights.contains_key(_))
     }
 }
 
@@ -227,13 +233,6 @@ impl Pos {
         x: Ratio::ZERO,
         y: Ratio::ZERO,
     };
-
-    fn new(x: impl Into<Ratio<i32>>, y: impl Into<Ratio<i32>>) -> Self {
-        Self {
-            x: x.into(),
-            y: y.into(),
-        }
-    }
 }
 
 type Key = ArrayString<8>;
@@ -257,21 +256,28 @@ mod tests {
         Instruction::new(into_key(k), inst)
     }
 
-    #[test_case("10606,13707" => Pos::new(10606, 13707))]
-    #[test_case("+17,-161" => Pos::new(17, -161))]
-    #[test_case("-91,+60" => Pos::new(-91, 60))]
-    #[test_case("+0,-0" => Pos::new(0, 0))]
+    fn pos(x: impl Into<Ratio<i32>>, y: impl Into<Ratio<i32>>) -> Pos {
+        Pos {
+            x: x.into(),
+            y: y.into(),
+        }
+    }
+
+    #[test_case("10606,13707" => pos(10606, 13707))]
+    #[test_case("+17,-161" => pos(17, -161))]
+    #[test_case("-91,+60" => pos(-91, 60))]
+    #[test_case("+0,-0" => pos(0, 0))]
     fn parse_pos(input: &str) -> Pos {
         input.parse().unwrap()
     }
 
-    #[test_case("A is at 10606,13707" => inst("A", Inst::At { pos: Pos::new(10606, 13707) }))]
-    #[test_case("B is +17,-161 from A" => inst("B", Inst::From { offset: Pos::new(17, -161), b: into_key("A") }))]
-    #[test_case("C is -91,+60 from D" => inst("C", Inst::From { offset: Pos::new(-91, 60), b: into_key("D") }))]
-    #[test_case("E is at 10379,13888" => inst("E", Inst::At { pos: Pos::new(10379, 13888) }))]
-    #[test_case("G is +0,-0 from H" => inst("G", Inst::From { offset: Pos::new(0, 0), b: into_key("H") }))]
+    #[test_case("A is at 10606,13707" => inst("A", Inst::At { pos: pos(10606, 13707) }))]
+    #[test_case("B is +17,-161 from A" => inst("B", Inst::From { offset: pos(17, -161), b: into_key("A") }))]
+    #[test_case("C is -91,+60 from D" => inst("C", Inst::From { offset: pos(-91, 60), b: into_key("D") }))]
+    #[test_case("E is at 10379,13888" => inst("E", Inst::At { pos: pos(10379, 13888) }))]
+    #[test_case("G is +0,-0 from H" => inst("G", Inst::From { offset: pos(0, 0), b: into_key("H") }))]
     #[test_case("SHOVEL is between F and C" => inst("SHOVEL", Inst::Intrapolate { b: into_key("F"), c: into_key("C") }))]
-    #[test_case("F is at 9960,13817" => inst("F", Inst::At { pos: Pos::new(9960, 13817) }))]
+    #[test_case("F is at 9960,13817" => inst("F", Inst::At { pos: pos(9960, 13817) }))]
     #[test_case("D is between E and B" => inst("D", Inst::Intrapolate { b: into_key("E"), c: into_key("B") }))]
     fn parse_instruction(input: &str) -> Instruction {
         input.parse().unwrap()
