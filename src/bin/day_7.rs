@@ -27,41 +27,42 @@ fn solution(input: &str) -> Pos {
         .map(|(k, v)| (k, v.into_iter().collect()))
         .collect();
 
-    while let Some((k, _)) = graph
-        .iter()
-        .filter(_.0.as_str() != GOAL)
-        .min_by_key(
-            _.1.iter()
-                .map(_.weights.len())
-                .min(),
-        )
-    {
-        let k = *k;
-        let rs = graph.remove(&k).unwrap();
+    loop {
+        // done
+        let goal = graph.get(GOAL).unwrap();
+        if goal.len() == 1 && goal[0].weights.is_empty() {
+            return goal[0].bias;
+        }
 
-        graph
-            .iter_mut()
-            .for_each(|(by, rs_other)| {
-                if !rs_other
-                    .iter()
-                    .any(_.weights.contains_key(&k))
-                {
-                    return;
-                }
+        let next = graph
+            .iter()
+            .filter(|(k, _)| *k != GOAL)
+            .min_by_key(|(_, rs)| {
+                rs.iter()
+                    .map(_.weights.len())
+                    .min()
+            })
+            .map(*_.0);
 
-                *rs_other = iproduct!(rs_other.iter().cloned(), rs.iter())
-                    .map(|(r_other, r)| r_other.also(_.inset(by, &k, r)))
-                    .collect();
-            });
+        let Some(key) = next else {
+            panic!("Could not resolve {GOAL}");
+        };
 
-        let rs_goal = graph.get(GOAL).unwrap();
+        let recipes = graph.remove(&key).unwrap();
 
-        if rs_goal.len() == 1 && rs_goal[0].weights.is_empty() {
-            return rs_goal[0].bias;
+        for (owner, others) in &mut graph {
+            if !others
+                .iter()
+                .any(_.weights.contains_key(&key))
+            {
+                continue;
+            }
+
+            *others = iproduct!(others.iter().cloned(), recipes.iter())
+                .map(|(other, recipe)| other.also(_.inset(owner, &key, recipe)))
+                .collect();
         }
     }
-
-    panic!("fuck")
 }
 
 #[derive(Deref, DerefMut)]
