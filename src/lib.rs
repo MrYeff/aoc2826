@@ -16,7 +16,7 @@ macro_rules! aoc_solution {
         }
 
         #[cfg(test)]
-        mod tests {
+        mod solution_tests {
             use super::*;
 
             #[test]
