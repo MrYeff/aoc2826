@@ -1,5 +1,4 @@
 use aoc2026::*;
-use derive_more::Constructor;
 
 #[implicit_fn::implicit_fn]
 fn solution(input: &str) -> usize {
