@@ -65,6 +65,14 @@ impl<T: ToString> Harness<T> {
         let file_path = self
             .day_path()
             .join(format!("ex_solution_{}.txt", self.part));
+
+        if let Ok(solution) = std::fs::read_to_string(file_path) {
+            return solution;
+        }
+
+        let file_path = self
+            .day_path()
+            .join("ex_solution.txt");
         std::fs::read_to_string(file_path).expect("Failed to read example solution file")
     }
 
@@ -120,5 +128,16 @@ pub trait BoxIterExtension<T> {
 impl<T, I: Iterator<Item = T> + 'static> BoxIterExtension<T> for I {
     fn boxed(self) -> Box<dyn Iterator<Item = T>> {
         Box::new(self)
+    }
+}
+
+pub trait AlsoExtension {
+    fn also<F: FnOnce(&mut Self)>(self, f: F) -> Self;
+}
+
+impl<T> AlsoExtension for T {
+    fn also<F: FnOnce(&mut Self)>(mut self, f: F) -> Self {
+        f(&mut self);
+        self
     }
 }

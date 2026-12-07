@@ -1,62 +1,144 @@
 #![feature(hash_map_macro)]
-#![feature(const_trait_impl)]
-#![feature(const_convert)]
 
-use std::{
-    collections::{HashMap, HashSet},
-    hash_map,
-};
+use std::{collections::HashMap, hash_map};
 
 use aoc2026::*;
 use arrayvec::ArrayString;
-use derive_more::{Add, Constructor, Div, Mul, Neg, Sub};
-use itertools::Itertools as _;
+use derive_more::{Add, AddAssign, Constructor, Deref, DerefMut, Div, Mul, MulAssign, Neg, Sub};
+use itertools::{Itertools as _, iproduct};
 use num_rational::Ratio;
 use parse_display::{Display, FromStr};
 
-type Graph = HashMap<Key, Vec<Recipe>>;
+type Graph = HashMap<Key, RecipeSet>;
+
+const GOAL: &str = "X";
 
 fn solution(input: &str) -> Pos {
-    let graph: Graph = input
+    let mut graph: Graph = input
         .lines()
         .map(|l| {
             l.parse::<Instruction>()
                 .unwrap()
         })
         .flat_map(|ins| ins.into_recipes())
-        .into_group_map();
+        .into_group_map()
+        .into_iter()
+        .map(|(k, v)| (k, v.into_iter().collect()))
+        .collect();
 
-    resolve(&graph, &mut HashSet::new(), "X").unwrap()
-}
+    while let Some((k, _)) = graph
+        .iter()
+        .filter(|(k, _)| k.as_str() != GOAL)
+        .min_by_key(|(_, rs)| {
+            rs.iter()
+                .map(|r| r.weights.len())
+                .min()
+        })
+    {
+        let k = *k;
+        let rs = graph.remove(&k).unwrap();
 
-fn resolve(graph: &Graph, working: &mut HashSet<Key>, key: &str) -> Option<Pos> {
-    if working.contains(key) {
-        return None;
+        graph
+            .iter_mut()
+            .for_each(|(by, rs_other)| {
+                if !rs_other
+                    .iter()
+                    .any(|r| r.weights.contains_key(&k))
+                {
+                    return;
+                }
+
+                *rs_other = iproduct!(rs_other.iter().cloned(), rs.iter())
+                    .map(|(r_other, r)| r_other.also(|x| x.inset(by, &k, r)))
+                    .collect();
+            });
+
+        let rs_goal = graph.get(GOAL).unwrap();
+
+        if rs_goal.len() == 1 && rs_goal[0].weights.is_empty() {
+            return rs_goal[0].bias;
+        }
     }
 
-    working.insert(into_key(key));
-
-    let mut resolve = |x| resolve(graph, working, x);
-
-    let recipes = graph.get(key)?;
-
-    let pos = recipes
-        .iter()
-        .find_map(|rec| {
-            rec.weights
-                .iter()
-                .try_fold(rec.bias, |acc, (k, w)| Some(acc + resolve(k)? * *w))
-        });
-
-    working.remove(key);
-
-    pos
+    panic!("fuck")
 }
 
-#[derive(Constructor)]
+#[derive(Deref, DerefMut)]
+struct RecipeSet(Vec<Recipe>);
+
+impl RecipeSet {
+    fn insert(&mut self, new: Recipe) {
+        if self
+            .iter()
+            .any(|old| old.is_subset_of(&new))
+        {
+            return;
+        }
+
+        self.retain(|old| !new.is_subset_of(old));
+        self.push(new);
+    }
+}
+
+impl FromIterator<Recipe> for RecipeSet {
+    fn from_iter<T: IntoIterator<Item = Recipe>>(iter: T) -> Self {
+        iter.into_iter()
+            .fold(Self(Vec::new()), |acc, x| acc.also(|acc| acc.insert(x)))
+    }
+}
+
+#[derive(Constructor, Clone)]
 struct Recipe {
     bias: Pos,
     weights: HashMap<Key, Ratio<i32>>,
+}
+
+impl Recipe {
+    fn inset(&mut self, owner: &str, key: &str, rec: &Self) {
+        let Some(w) = self.weights.remove(key) else {
+            return;
+        };
+
+        self.bias += rec.bias * w;
+        rec.weights
+            .iter()
+            .for_each(|(k, x)| {
+                *self
+                    .weights
+                    .entry(*k)
+                    .or_insert(Ratio::ZERO) += x * w
+            });
+
+        // move my key to left (normalize to a = bias + sum form)
+        self.weights
+            .retain(|_, w| *w != Ratio::ZERO);
+
+        let Some(w) = self.weights.remove(owner) else {
+            return;
+        };
+
+        let f = Ratio::ONE - w;
+        if f == Ratio::ZERO {
+            // Keep the constraint when the left-hand variable cancels out.
+            self.weights
+                .insert(into_key(owner), w);
+            return;
+        }
+
+        self.bias = self.bias / f;
+        self.weights
+            .iter_mut()
+            .for_each(|(_, x)| *x /= f);
+    }
+
+    fn keys(&self) -> impl Iterator<Item = &Key> {
+        self.weights.keys()
+    }
+
+    fn is_subset_of(&self, other: &Self) -> bool {
+        self.keys()
+            .all(|k| other.weights.contains_key(k))
+    }
 }
 
 #[derive(Display, FromStr, Clone, Copy, Constructor, PartialEq, Eq, Debug)]
@@ -117,7 +199,23 @@ enum Inst {
     Intrapolate { b: Key, c: Key },
 }
 
-#[derive(Display, FromStr, Default, Clone, Copy, Add, Sub, Div, Mul, Neg, PartialEq, Eq, Debug)]
+#[derive(
+    Display,
+    FromStr,
+    Default,
+    Clone,
+    Copy,
+    Add,
+    Sub,
+    Div,
+    Mul,
+    Neg,
+    PartialEq,
+    Eq,
+    Debug,
+    AddAssign,
+    MulAssign,
+)]
 #[display("{x},{y}")]
 struct Pos {
     x: Ratio<i32>,
@@ -130,7 +228,7 @@ impl Pos {
         y: Ratio::ZERO,
     };
 
-    const fn new(x: impl [const] Into<Ratio<i32>>, y: impl [const] Into<Ratio<i32>>) -> Self {
+    fn new(x: impl Into<Ratio<i32>>, y: impl Into<Ratio<i32>>) -> Self {
         Self {
             x: x.into(),
             y: y.into(),
