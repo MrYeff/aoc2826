@@ -1,6 +1,13 @@
-use std::{path::PathBuf, str::FromStr};
+use std::{
+    convert::Infallible,
+    fmt::Display,
+    ops::{Index, IndexMut},
+    path::PathBuf,
+    str::FromStr,
+};
 
-use itertools::{Itertools, izip};
+use getset::CopyGetters;
+use itertools::{Itertools, iproduct, izip};
 
 /// Defines an executable entry point and example test for a solution function.
 ///
@@ -139,5 +146,130 @@ impl<T> AlsoExtension for T {
     fn also<F: FnOnce(&mut Self)>(mut self, f: F) -> Self {
         f(&mut self);
         self
+    }
+}
+
+#[derive(CopyGetters)]
+#[getset(get_copy = "pub")]
+pub struct Grid<T> {
+    width: usize,
+    height: usize,
+    #[getset(skip)]
+    data: Vec<T>,
+}
+
+impl<T> Grid<T> {
+    pub fn new(width: usize, height: usize, data: Vec<T>) -> Self {
+        assert_eq!(width * height, data.len());
+        Self {
+            width,
+            height,
+            data,
+        }
+    }
+
+    pub fn new_with(width: usize, height: usize, x: T) -> Self
+    where
+        T: Clone,
+    {
+        let data = vec![x; width * height];
+        Self::new(width, height, data)
+    }
+
+    pub fn new_default(width: usize, height: usize) -> Self
+    where
+        T: Default + Clone,
+    {
+        Self::new_with(width, height, T::default())
+    }
+
+    fn idx(&self, x: usize, y: usize) -> usize {
+        assert!(x < self.width);
+        assert!(y < self.height);
+        y * self.width + x
+    }
+
+    pub fn rev_idx(&self, idx: usize) -> (usize, usize) {
+        assert!(idx < self.data.len());
+        (idx % self.width, idx / self.width)
+    }
+
+    // outer: top to bottom, inner: left to right
+    pub fn rows(&self) -> impl Iterator<Item: Iterator<Item = &T>> {
+        (0..self.height).map(move |y| (0..self.width).map(move |x| &self[(x, y)]))
+    }
+
+    // outer: left to right, inner: top to bottom
+    pub fn columns(&self) -> impl Iterator<Item: Iterator<Item = &T>> {
+        (0..self.width).map(move |x| (0..self.height).map(move |y| &self[(x, y)]))
+    }
+
+    pub fn cells(&self) -> impl Iterator<Item = ((usize, usize), &T)> {
+        iproduct!(0..self.width, 0..self.height).map(|pos| (pos, &self[pos]))
+    }
+
+    pub fn cells_mut(&mut self) -> impl Iterator<Item = ((usize, usize), &mut T)> {
+        let width = self.width;
+        self.data
+            .iter_mut()
+            .enumerate()
+            .map(move |(idx, value)| ((idx % width, idx / width), value))
+    }
+
+    pub fn map<TOut, F: FnMut(&T) -> TOut>(&self, mut f: F) -> Grid<TOut> {
+        let data = self
+            .data
+            .iter()
+            .map(|x| f(x))
+            .collect();
+        Grid::new(self.width, self.height, data)
+    }
+}
+
+impl<T> Index<(usize, usize)> for Grid<T> {
+    type Output = T;
+
+    fn index(&self, (x, y): (usize, usize)) -> &Self::Output {
+        let idx = self.idx(x, y);
+        &self.data[idx]
+    }
+}
+
+impl<T> IndexMut<(usize, usize)> for Grid<T> {
+    fn index_mut(&mut self, (x, y): (usize, usize)) -> &mut Self::Output {
+        let idx = self.idx(x, y);
+        &mut self.data[idx]
+    }
+}
+
+/// Assumes grid shaped data else undefined
+impl FromStr for Grid<char> {
+    type Err = Infallible;
+
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
+        let lines: Vec<_> = s.lines().collect();
+        let height = lines.len();
+        let width = lines
+            .first()
+            .map(|l| l.len())
+            .unwrap_or(0);
+        let data = lines
+            .into_iter()
+            .flat_map(|l| l.chars())
+            .collect();
+
+        Ok(Grid::new(width, height, data))
+    }
+}
+
+impl Display for Grid<char> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        for y in 0..self.height {
+            for x in 0..self.width {
+                write!(f, "{}", self[(x, y)])?;
+            }
+            writeln!(f)?;
+        }
+        Ok(())
     }
 }
